@@ -208,8 +208,7 @@
 	 * Get bounding rectangle from a range
 	 *
 	 * @param {Range} range Range
-	 * @return {DOMRect|Object|null} DOMRect or DOMRect-like object describing
-	 *                                  bounding rectangle, or null if not computable
+	 * @return {DOMRect|null} Bounding rectangle, or null if not computable
 	 */
 	rangeFix.getBoundingClientRect = function ( range ) {
 		const rects = this.getClientRects( range );
@@ -238,27 +237,17 @@
 			return rects[ 0 ];
 		}
 
-		let boundingRect;
-		Array.prototype.forEach.call( rects, ( rect ) => {
-			if ( !boundingRect ) {
-				boundingRect = {
-					left: rect.left,
-					top: rect.top,
-					right: rect.right,
-					bottom: rect.bottom
-				};
-			} else {
-				boundingRect.left = Math.min( boundingRect.left, rect.left );
-				boundingRect.top = Math.min( boundingRect.top, rect.top );
-				boundingRect.right = Math.max( boundingRect.right, rect.right );
-				boundingRect.bottom = Math.max( boundingRect.bottom, rect.bottom );
-			}
-		} );
-		if ( boundingRect ) {
-			boundingRect.width = boundingRect.right - boundingRect.left;
-			boundingRect.height = boundingRect.bottom - boundingRect.top;
+		let left = Infinity;
+		let top = Infinity;
+		let right = -Infinity;
+		let bottom = -Infinity;
+		for ( const rect of rects ) {
+			left = Math.min( left, rect.left );
+			top = Math.min( top, rect.top );
+			right = Math.max( right, rect.right );
+			bottom = Math.max( bottom, rect.bottom );
 		}
-		return boundingRect;
+		return new DOMRect( left, top, right - left, bottom - top );
 	};
 
 	return rangeFix;
