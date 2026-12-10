@@ -17,7 +17,7 @@
 		// Browser globals
 		root.RangeFix = factory();
 	}
-}( this, () => {
+}( typeof self !== 'undefined' ? self : this, () => {
 
 	let broken;
 	const rangeFix = {};
