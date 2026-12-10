@@ -93,6 +93,32 @@ QUnit.module( 'RangeFix', () => {
 		}
 	} );
 
+	QUnit.test( 'RangeFix.isBroken removes its test nodes and retries after an error', async ( assert ) => {
+		// Load a new copy in a frame, because isBroken caches its result
+		const frame = document.createElement( 'iframe' );
+		document.body.appendChild( frame );
+		const frameWindow = frame.contentWindow;
+		const frameDocument = frame.contentDocument;
+		await new Promise( ( resolve, reject ) => {
+			const script = frameDocument.createElement( 'script' );
+			script.src = document.querySelector( 'script[src*="rangefix.js"]' ).src;
+			script.onload = resolve;
+			script.onerror = reject;
+			frameDocument.head.appendChild( script );
+		} );
+
+		const getClientRectsOriginal = frameWindow.Range.prototype.getClientRects;
+		frameWindow.Range.prototype.getClientRects = () => {
+			throw new Error( 'Test error' );
+		};
+		assert.throws( () => frameWindow.RangeFix.isBroken(), /Test error/, 'error propagates' );
+		frameWindow.Range.prototype.getClientRects = getClientRectsOriginal;
+
+		assert.strictEqual( frameDocument.body.children.length, 0, 'test nodes are removed' );
+		assert.strictEqual( typeof frameWindow.RangeFix.isBroken().getClientRects, 'boolean', 'next call runs the checks again' );
+		frame.remove();
+	} );
+
 	QUnit.test( 'RangeFix.getClientRects returns multiple rects across lines', ( assert ) => {
 		const range = document.createRange();
 		range.setStart( text1, 0 );
