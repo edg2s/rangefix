@@ -60,7 +60,7 @@
 			img.setAttribute( 'src', 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=' );
 			const range = document.createRange();
 
-			broken = {};
+			const detected = {};
 
 			p1.appendChild( t1 );
 			p1.appendChild( span );
@@ -68,34 +68,35 @@
 			span.appendChild( t2 );
 
 			document.body.appendChild( p1 );
+			try {
+				range.setStart( t1, 1 );
+				range.setEnd( span, 0 );
 
-			range.setStart( t1, 1 );
-			range.setEnd( span, 0 );
+				// A selection ending just inside another element shouldn't select that whole element
+				// Broken in Chrome <= 55 and Firefox
+				detected.getClientRects = detected.getBoundingClientRect = range.getClientRects().length > 1;
 
-			// A selection ending just inside another element shouldn't select that whole element
-			// Broken in Chrome <= 55 and Firefox
-			broken.getClientRects = broken.getBoundingClientRect = range.getClientRects().length > 1;
+				if ( !detected.getClientRects ) {
+					// Regression in Chrome 55:
+					// A selection across a wrapped image should give a rect for that image.
+					// In Chrome we get two rectangles, one for each text node. In working browsers
+					// we get three or more, or in Edge we get one surrounding the text and the image.
+					range.setEnd( t2, 1 );
+					detected.getClientRects = detected.getBoundingClientRect = range.getClientRects().length === 2;
+				}
 
-			if ( !broken.getClientRects ) {
-				// Regression in Chrome 55:
-				// A selection across a wrapped image should give a rect for that image.
-				// In Chrome we get two rectangles, one for each text node. In working browsers
-				// we get three or more, or in Edge we get one surrounding the text and the image.
-				range.setEnd( t2, 1 );
-				broken.getClientRects = broken.getBoundingClientRect = range.getClientRects().length === 2;
+				if ( !detected.getBoundingClientRect ) {
+					// Safari doesn't return a valid bounding rect for collapsed ranges
+					// Equivalent to range.collapse( true ) which isn't well supported
+					range.setEnd( range.startContainer, range.startOffset );
+					const boundingRect = range.getBoundingClientRect();
+					detected.getBoundingClientRect = boundingRect.top === 0 && boundingRect.left === 0;
+				}
+			} finally {
+				document.body.removeChild( p1 );
 			}
 
-			if ( !broken.getBoundingClientRect ) {
-				// Safari doesn't return a valid bounding rect for collapsed ranges
-				// Equivalent to range.collapse( true ) which isn't well supported
-				range.setEnd( range.startContainer, range.startOffset );
-				const boundingRect = range.getBoundingClientRect();
-				broken.getBoundingClientRect = boundingRect.top === 0 && boundingRect.left === 0;
-			}
-
-			document.body.removeChild( p1 );
-
-			if ( !broken.getBoundingClientRect ) {
+			if ( !detected.getBoundingClientRect ) {
 				const p2 = document.createElement( 'p' );
 				p2.style.width = '0px';
 				p2.style.fontSize = '20px';
@@ -105,27 +106,31 @@
 				p2.appendChild( t3 );
 
 				document.body.appendChild( p2 );
-
-				range.setStart( t3, 1 );
-				range.setEnd( t3, 2 );
-
-				// Check for Chrome bug (#24)
-				// Bounding box doesn't include rect[1]
-				if ( rectExceedsBoundingRect( range, 1, 'left' ) ) {
-					broken.getBoundingClientRect = true;
-				} else {
-					// Check for Firefox bug (#24)
-					// Bounding box doesn't include rect[0]
+				try {
 					range.setStart( t3, 1 );
-					range.setEnd( t3, 3 );
+					range.setEnd( t3, 2 );
 
-					if ( rectExceedsBoundingRect( range, 0, 'top' ) ) {
-						broken.getBoundingClientRect = true;
+					// Check for Chrome bug (#24)
+					// Bounding box doesn't include rect[1]
+					if ( rectExceedsBoundingRect( range, 1, 'left' ) ) {
+						detected.getBoundingClientRect = true;
+					} else {
+						// Check for Firefox bug (#24)
+						// Bounding box doesn't include rect[0]
+						range.setStart( t3, 1 );
+						range.setEnd( t3, 3 );
+
+						if ( rectExceedsBoundingRect( range, 0, 'top' ) ) {
+							detected.getBoundingClientRect = true;
+						}
 					}
+				} finally {
+					document.body.removeChild( p2 );
 				}
-
-				document.body.removeChild( p2 );
 			}
+
+			// Cache only a complete result, so that an error makes the next call run the checks again
+			broken = detected;
 		}
 		return broken;
 	};
