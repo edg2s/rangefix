@@ -7,7 +7,7 @@ QUnit.assert.approximately = function ( actual, expected, epsilon, message ) {
 	} );
 };
 
-QUnit.module( 'RangeFix', () => {
+QUnit.module( 'RangeFix', ( hooks ) => {
 	let container, text1, text2, text3;
 
 	/**
@@ -25,7 +25,7 @@ QUnit.module( 'RangeFix', () => {
 		}
 	}
 
-	QUnit.testStart( () => {
+	hooks.beforeEach( () => {
 		container = document.createElement( 'div' );
 		container.style.cssText = 'position: absolute; left: -9999px; top: -9999px; width: 200px; font-size: 16px; line-height: 1.5;';
 		text1 = document.createTextNode( 'Hello world!' );
@@ -41,7 +41,7 @@ QUnit.module( 'RangeFix', () => {
 		document.body.appendChild( container );
 	} );
 
-	QUnit.testDone( () => {
+	hooks.afterEach( () => {
 		document.body.removeChild( container );
 	} );
 
@@ -63,23 +63,23 @@ QUnit.module( 'RangeFix', () => {
 		assert.true( getBoundingClientRect( range ).width > 0, 'getBoundingClientRect returns a rect' );
 	} );
 
-	QUnit.test( 'RangeFix.getClientRects matches native output when not broken', ( assert ) => {
+	QUnit.test( 'RangeFix.getClientRects matches native output for a range in one text node', ( assert ) => {
 		const range = document.createRange();
 		range.setStart( text1, 0 );
 		range.setEnd( text1, text1.length );
-
 		const nativeRects = range.getClientRects();
-		const fixedRects = RangeFix.getClientRects( range );
 
-		if ( !RangeFix.isBroken().getClientRects ) {
-			assert.strictEqual( fixedRects.length, nativeRects.length, 'Matching rect length' );
+		function assertRectsMatch( fixedRects, mode ) {
+			assert.strictEqual( fixedRects.length, nativeRects.length, mode + ': rect count matches' );
 			for ( let i = 0; i < fixedRects.length; i++ ) {
-				assert.approximately( fixedRects[ i ].top, nativeRects[ i ].top, 1, 'Top approx equal' );
-				assert.approximately( fixedRects[ i ].left, nativeRects[ i ].left, 1, 'Left approx equal' );
+				for ( const prop of [ 'top', 'left', 'width', 'height' ] ) {
+					assert.approximately( fixedRects[ i ][ prop ], nativeRects[ i ][ prop ], 1, mode + ': rect ' + i + ' ' + prop + ' matches' );
+				}
 			}
-		} else {
-			assert.true( fixedRects.length > 0, 'Fallback returns rects' );
 		}
+
+		assertRectsMatch( RangeFix.getClientRects( range ), 'detected' );
+		withFallback( () => assertRectsMatch( RangeFix.getClientRects( range ), 'fallback' ) );
 	} );
 
 	QUnit.test( 'RangeFix.getBoundingClientRect returns consistent bounding box', ( assert ) => {
@@ -95,17 +95,27 @@ QUnit.module( 'RangeFix', () => {
 		assert.true( rect.height > 0, 'height > 0' );
 	} );
 
-	QUnit.test( 'RangeFix.getBoundingClientRect returns null for empty range', ( assert ) => {
+	QUnit.test( 'RangeFix.getBoundingClientRect returns null for a range with no rects', ( assert ) => {
+		const hiddenNode = document.createElement( 'div' );
+		hiddenNode.style.display = 'none';
+		hiddenNode.textContent = 'Hidden';
+		container.appendChild( hiddenNode );
+
 		const range = document.createRange();
-		range.setStart( text1, 0 );
-		range.setEnd( text1, 0 );
+		range.selectNodeContents( hiddenNode );
+
+		assert.strictEqual( RangeFix.getBoundingClientRect( range ), null, 'rect is null' );
+	} );
+
+	QUnit.test( 'RangeFix.getBoundingClientRect returns a rect for a collapsed range in text', ( assert ) => {
+		const range = document.createRange();
+		range.setStart( text1, 1 );
+		range.setEnd( text1, 1 );
 
 		const rect = RangeFix.getBoundingClientRect( range );
-		if ( rect === null ) {
-			assert.strictEqual( rect, null, 'rect is null for collapsed range with no layout' );
-		} else {
-			assert.true( 'width' in rect, 'rect fallback provides width' );
-		}
+
+		assert.notStrictEqual( rect, null, 'rect is not null' );
+		assert.true( rect.height > 0, 'height > 0' );
 	} );
 
 	QUnit.test( 'RangeFix.isBroken removes its test nodes and retries after an error', async ( assert ) => {
