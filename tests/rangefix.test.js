@@ -38,6 +38,16 @@ QUnit.module( 'RangeFix', () => {
 		assert.strictEqual( typeof broken.getBoundingClientRect, 'boolean', 'getBoundingClientRect is boolean' );
 	} );
 
+	QUnit.test( 'RangeFix functions work when called without RangeFix as this', ( assert ) => {
+		const { getClientRects, getBoundingClientRect } = RangeFix;
+		const range = document.createRange();
+		range.setStart( text1, 0 );
+		range.setEnd( text3, text3.length );
+
+		assert.true( getClientRects( range ).length > 0, 'getClientRects returns rects' );
+		assert.true( getBoundingClientRect( range ).width > 0, 'getBoundingClientRect returns a rect' );
+	} );
+
 	QUnit.test( 'RangeFix.getClientRects matches native output when not broken', ( assert ) => {
 		const range = document.createRange();
 		range.setStart( text1, 0 );

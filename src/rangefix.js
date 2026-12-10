@@ -162,7 +162,7 @@
 	 * @return {DOMRectList|DOMRect[]} DOMRectList or list of DOMRect objects describing range
 	 */
 	rangeFix.getClientRects = function ( range ) {
-		if ( !this.isBroken().getClientRects ) {
+		if ( !rangeFix.isBroken().getClientRects ) {
 			return range.getClientRects();
 		}
 
@@ -212,7 +212,7 @@
 	 *                                  bounding rectangle, or null if not computable
 	 */
 	rangeFix.getBoundingClientRect = function ( range ) {
-		const rects = this.getClientRects( range );
+		const rects = rangeFix.getClientRects( range );
 
 		// If there are no rects return null, otherwise we'll fall through to
 		// getBoundingClientRect, which in Chrome and Firefox becomes [0,0,0,0].
@@ -222,7 +222,7 @@
 
 		const nativeBoundingRect = range.getBoundingClientRect();
 
-		if ( !this.isBroken().getBoundingClientRect ) {
+		if ( !rangeFix.isBroken().getBoundingClientRect ) {
 			return nativeBoundingRect;
 		}
 
