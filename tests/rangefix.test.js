@@ -180,4 +180,29 @@ QUnit.module( 'RangeFix', () => {
 			assert.strictEqual( rects.length, nativeRectCount, 'fallback returns all rects' );
 		} );
 	} );
+
+	QUnit.test( 'RangeFix.getClientRects fallback matches native output for a range across nested nodes', ( assert ) => {
+		const paragraph = document.createElement( 'p' );
+		paragraph.innerHTML = 'Start text <span>middle text <em>end text which wraps</em> after</span>';
+		container.appendChild( paragraph );
+		const startText = paragraph.firstChild;
+		const endText = paragraph.querySelector( 'em' ).firstChild;
+
+		// The end is two levels below the common ancestor, so the fallback walks up two levels
+		const range = document.createRange();
+		range.setStart( startText, 2 );
+		range.setEnd( endText, 15 );
+
+		function sortedRects( rects ) {
+			return Array.from( rects, ( rect ) => [ rect.top, rect.left, rect.width, rect.height ] )
+				.map( ( values ) => values.map( Math.round ) )
+				.sort( ( a, b ) => a[ 0 ] - b[ 0 ] || a[ 1 ] - b[ 1 ] );
+		}
+
+		const nativeRects = sortedRects( range.getClientRects() );
+		withFallback( () => {
+			const fallbackRects = sortedRects( RangeFix.getClientRects( range ) );
+			assert.deepEqual( fallbackRects, nativeRects, 'fallback rects match native rects' );
+		} );
+	} );
 } );
