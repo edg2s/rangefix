@@ -4,7 +4,7 @@
 	"description": "Workaround for browser bugs in Range.prototype.getClientRects and Range.prototype.getBoundingClientRect.",
 	"license": "MIT",
 	"author": "Ed Sanders",
-	"homepage": "http://edg2s.github.io/rangefix/",
+	"homepage": "https://edg2s.github.io/rangefix/",
 	"repository": {
 		"type": "git",
 		"url": "https://github.com/edg2s/rangefix"
