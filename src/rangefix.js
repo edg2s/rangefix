@@ -131,28 +131,16 @@
 	};
 
 	/**
-	 * Push one array-like object onto another.
+	 * Push all items of an iterable onto an array.
 	 *
-	 * @param {Object} arr Array or array-like object. Will be modified
-	 * @param {Object} data Array-like object of items to insert.
-	 * @return {number} length of the new array
+	 * @param {Array} arr Array to modify
+	 * @param {DOMRectList|DOMRect[]} items Items to insert
 	 */
-	function batchPush( arr, data ) {
-		// We need to push insertion in batches, because of parameter list length limits which vary
-		// cross-browser - 1024 seems to be a safe batch size on all browsers
-		let index = 0;
-		const batchSize = 1024;
-		if ( batchSize >= data.length ) {
-			// Avoid slicing for small lists
-			return arr.push( ...data );
+	function pushAll( arr, items ) {
+		// A loop has no argument count limit, unlike arr.push( ...items )
+		for ( const item of items ) {
+			arr.push( item );
 		}
-		let length;
-		while ( index < data.length ) {
-			// Call arr.push( i0, i1, i2, …, i1023 );
-			length = arr.push( ...data.slice( index, index + batchSize ) );
-			index += batchSize;
-		}
-		return length;
 	}
 
 	/**
@@ -189,7 +177,7 @@
 			partialRange.setStart( endContainer, 0 );
 			partialRange.setEnd( endContainer, endOffset );
 
-			batchPush( endContainerRects, partialRange.getClientRects() );
+			pushAll( endContainerRects, partialRange.getClientRects() );
 
 			endOffset = indexOf( endContainer );
 			endContainer = endContainer.parentNode;
@@ -199,8 +187,8 @@
 		// original start position to where we ended up.
 		partialRange = range.cloneRange();
 		partialRange.setEnd( endContainer, endOffset );
-		batchPush( rects, partialRange.getClientRects() );
-		batchPush( rects, endContainerRects );
+		pushAll( rects, partialRange.getClientRects() );
+		pushAll( rects, endContainerRects );
 		return rects;
 	};
 

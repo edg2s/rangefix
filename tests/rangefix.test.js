@@ -10,6 +10,21 @@ QUnit.assert.approximately = function ( actual, expected, epsilon, message ) {
 QUnit.module( 'RangeFix', () => {
 	let container, text1, text2, text3;
 
+	/**
+	 * Run a callback with both native functions reported as broken, so the fallback code runs.
+	 *
+	 * @param {Function} callback
+	 */
+	function withFallback( callback ) {
+		const isBrokenOriginal = RangeFix.isBroken;
+		RangeFix.isBroken = () => ( { getClientRects: true, getBoundingClientRect: true } );
+		try {
+			callback();
+		} finally {
+			RangeFix.isBroken = isBrokenOriginal;
+		}
+	}
+
 	QUnit.testStart( () => {
 		container = document.createElement( 'div' );
 		container.style.cssText = 'position: absolute; left: -9999px; top: -9999px; width: 200px; font-size: 16px; line-height: 1.5;';
@@ -111,5 +126,22 @@ QUnit.module( 'RangeFix', () => {
 		assert.approximately( rect.bottom, expectedBottom, 1, 'bottom is max(bottoms)' );
 		assert.approximately( rect.width, expectedRight - expectedLeft, 1, 'width is correct' );
 		assert.approximately( rect.height, expectedBottom - expectedTop, 1, 'height is correct' );
+	} );
+
+	QUnit.test( 'RangeFix.getClientRects fallback handles more than 1024 rects', ( assert ) => {
+		const narrowNode = document.createElement( 'div' );
+		narrowNode.style.width = '1px';
+		narrowNode.textContent = Array( 1500 ).fill( 'a' ).join( ' ' );
+		container.appendChild( narrowNode );
+
+		const range = document.createRange();
+		range.selectNodeContents( narrowNode );
+		const nativeRectCount = range.getClientRects().length;
+
+		withFallback( () => {
+			const rects = RangeFix.getClientRects( range );
+			assert.true( nativeRectCount > 1024, 'native rect count exceeds 1024' );
+			assert.strictEqual( rects.length, nativeRectCount, 'fallback returns all rects' );
+		} );
 	} );
 } );
