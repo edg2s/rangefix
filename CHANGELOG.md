@@ -1,3 +1,12 @@
+0.3.2
+=====
+
+* Fix getClientRects fallback error for ranges with more than 1024 rects (regression in 0.3.0)
+* Allow calls to RangeFix functions without RangeFix as `this`
+* Return a DOMRect from the getBoundingClientRect fallback
+* Remove isBroken test nodes and retry detection after an error
+* Set the RangeFix global when loaded as a module script
+
 0.3.1
 =====
 
